@@ -354,7 +354,7 @@ MAX_SUBMISSIONS_PER_HOUR=20  # default, 0 = disabled
 
 ## Requirements
 
-- Ruby 4.0.1
+- Ruby 4.0.10
 - SQLite3
 - Docker & Docker Compose (for deployment)
 - Chromium (for website screenshots, included in Docker image)
