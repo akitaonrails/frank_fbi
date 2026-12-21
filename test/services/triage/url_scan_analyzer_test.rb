@@ -2,6 +2,9 @@ require "test_helper"
 
 class Triage::UrlScanAnalyzerTest < ActiveSupport::TestCase
   setup do
+    @original_urlhaus_key = ENV["URLHAUS_AUTH_KEY"]
+    ENV["URLHAUS_AUTH_KEY"] = "test-urlhaus-key"
+
     @email = create(:email, :messenger_triage,
       extracted_urls: ["https://evil-phishing.com/login", "https://wa.me/551199999999", "https://safe-site.com"])
 
@@ -14,6 +17,10 @@ class Triage::UrlScanAnalyzerTest < ActiveSupport::TestCase
     stub_request(:any, /virustotal.com/).to_return(status: 200, body: "")
     stub_request(:any, /whoisxmlapi.com/).to_return(status: 200, body: "")
     stub_request(:any, //).to_timeout # catch-all for DNS lookups etc.
+  end
+
+  teardown do
+    ENV["URLHAUS_AUTH_KEY"] = @original_urlhaus_key
   end
 
   test "analyze creates triage_url_scan layer" do
@@ -31,7 +38,7 @@ class Triage::UrlScanAnalyzerTest < ActiveSupport::TestCase
       body: ->(request) {
         url = URI.decode_www_form(request.body).to_h["url"]
         if url == "https://evil-phishing.com/login"
-          { query_status: "listed", threat: "malware_download" }.to_json
+          { query_status: "ok", url_status: "online", threat: "malware_download" }.to_json
         else
           { query_status: "no_results" }.to_json
         end

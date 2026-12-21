@@ -21,8 +21,12 @@ class Analysis::ExternalApiAnalyzerTest < ActiveSupport::TestCase
   end
 
   setup do
+    @original_virustotal_key = ENV["VIRUSTOTAL_API_KEY"]
+    @original_whois_key = ENV["WHOISXML_API_KEY"]
+    @original_urlhaus_key = ENV["URLHAUS_AUTH_KEY"]
     ENV["VIRUSTOTAL_API_KEY"] = "test-api-key"
     ENV["WHOISXML_API_KEY"] = "test-whois-key"
+    ENV["URLHAUS_AUTH_KEY"] = "test-urlhaus-key"
 
     # Stub all external APIs to return benign by default
     stub_request(:post, "https://urlhaus-api.abuse.ch/v1/url/").to_return(
@@ -32,7 +36,7 @@ class Analysis::ExternalApiAnalyzerTest < ActiveSupport::TestCase
     )
     stub_request(:post, "https://urlhaus-api.abuse.ch/v1/host/").to_return(
       status: 200,
-      body: { urls_online: 0 }.to_json,
+      body: { query_status: "no_results" }.to_json,
       headers: { "Content-Type" => "application/json" }
     )
     stub_request(:post, /www\.virustotal\.com\/api\/v3\/urls/).to_return(status: 404)
@@ -49,8 +53,9 @@ class Analysis::ExternalApiAnalyzerTest < ActiveSupport::TestCase
   end
 
   teardown do
-    ENV["VIRUSTOTAL_API_KEY"] = ""
-    ENV["WHOISXML_API_KEY"] = ""
+    ENV["VIRUSTOTAL_API_KEY"] = @original_virustotal_key
+    ENV["WHOISXML_API_KEY"] = @original_whois_key
+    ENV["URLHAUS_AUTH_KEY"] = @original_urlhaus_key
 
     # Restore original Resolv::DNS.new
     original = @original_dns_new
@@ -256,12 +261,16 @@ class Analysis::ExternalApiAnalyzerTest < ActiveSupport::TestCase
     # Make all URLs malicious via URLhaus
     stub_request(:post, "https://urlhaus-api.abuse.ch/v1/url/").to_return(
       status: 200,
-      body: { query_status: "listed", threat: "malware_download" }.to_json
+      body: { query_status: "ok", url_status: "online", threat: "malware_download" }.to_json
     )
     # Make sender domain malicious
     stub_request(:post, "https://urlhaus-api.abuse.ch/v1/host/").to_return(
       status: 200,
-      body: { urls_online: 5 }.to_json
+      body: {
+        query_status: "ok",
+        url_count: "5",
+        urls: Array.new(5) { { "url_status" => "online" } }
+      }.to_json
     )
 
     # Flag all domains as young

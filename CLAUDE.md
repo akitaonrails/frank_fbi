@@ -141,6 +141,7 @@ All secrets in `.env` (see `.env.example`):
 - `RAILS_INBOUND_EMAIL_PASSWORD` — Action Mailbox relay auth
 - `OPENROUTER_API_KEY` — LLM access via OpenRouter
 - `VIRUSTOTAL_API_KEY` — URL scanning
+- `URLHAUS_AUTH_KEY` — (optional) abuse.ch URLhaus Auth-Key for URL/domain scanning (falls back to `THREATFOX_AUTH_KEY` if unset)
 - `WHOISXML_API_KEY` — WHOIS lookups
 - `BRAVE_SEARCH_API_KEY` — Entity verification OSINT
 - `THREATFOX_AUTH_KEY` — (optional) abuse.ch ThreatFox threat intel submission
