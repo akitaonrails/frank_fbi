@@ -20,8 +20,20 @@ class CssSanitizerSecurityTest < ActiveSupport::TestCase
     'color:[url(x"' + BACKSLASH * 2 + ")]; position:fixed"
   ].freeze
 
-  test "crass is at a version patched for the bad URL tokenization bypass" do
-    assert_operator Gem.loaded_specs.fetch("crass").version, :>=, Gem::Version.new("1.0.8")
+  test "crass is at a version patched for URL, preserve_hacks, and serialization bypasses" do
+    assert_operator Gem.loaded_specs.fetch("crass").version, :>=, Gem::Version.new("1.0.10")
+  end
+
+  test "loofah strips declarations smuggled via preserve_hacks asterisk or adjacent tokens" do
+    payloads = [
+      "color*/*:red; position:fixed; */:blue",
+      "width:1px/**/; position:fixed; color:green"
+    ]
+
+    payloads.each do |css|
+      scrubbed = Loofah::HTML5::Scrub.scrub_css(css)
+      assert_no_match(/position\s*:\s*fixed/i, scrubbed, "position:fixed survived scrubbing of #{css.inspect}")
+    end
   end
 
   test "loofah strips declarations smuggled through a bad URL after an escaped backslash" do
